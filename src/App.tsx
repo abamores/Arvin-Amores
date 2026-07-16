@@ -25,12 +25,15 @@ import {
   Map, 
   ArrowRight,
   BookOpen,
-  Compass
+  Compass,
+  Printer
 } from 'lucide-react';
 import { Project, BoundaryLine } from './types';
 import { projectBoundaryLines, parseRawLine, LatLng } from './utils/gisMath';
 import { downloadKmlFile } from './utils/kmlExporter';
+import { downloadDxfFile } from './utils/dxfExporter';
 import { PlotterMap } from './components/PlotterMap';
+import { SketchPlanPdfModal } from './components/SketchPlanPdfModal';
 import { kotlinCodeFiles } from './data/kotlinCode';
 
 // In-memory initial data for realistic lots
@@ -91,6 +94,7 @@ export default function App() {
   // Kotlin Code tab sub-navigation
   const [selectedKotlinFile, setSelectedKotlinFile] = useState(0);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
 
   // Active items
   const activeProject = useMemo(() => {
@@ -297,6 +301,28 @@ export default function App() {
         longitude: activeProject.anchorLongitude
       },
       vertices: gisResult.vertices,
+      perimeter: gisResult.perimeter,
+      areaSquareMeters: gisResult.areaSquareMeters
+    });
+  };
+
+  // Trigger download DXF (AutoCAD/Civil3D Sketch Plan) compliant with DENR standards
+  const triggerDxfExport = () => {
+    if (activeLines.length < 2) {
+      alert("Add at least 2 boundary lines to plot a lot and export a CAD sketch plan!");
+      return;
+    }
+
+    downloadDxfFile({
+      projectName: activeProject.name,
+      projectDescription: activeProject.description,
+      anchorName: activeProject.anchorName,
+      anchor: {
+        latitude: activeProject.anchorLatitude,
+        longitude: activeProject.anchorLongitude
+      },
+      activeLines: activeLines,
+      metricPoints: gisResult.metricPoints,
       perimeter: gisResult.perimeter,
       areaSquareMeters: gisResult.areaSquareMeters
     });
@@ -772,7 +798,20 @@ export default function App() {
                   {/* Export Options */}
                   <div className="mt-6 pt-5 border-t border-white/10 flex flex-col gap-3">
                     <button
-                      onClick={triggerKmlExport}
+                      onClick={() => setIsPdfModalOpen(true)}
+                      disabled={activeLines.length < 2}
+                      className={`w-full text-xs font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wide shadow-lg ${
+                        activeLines.length >= 2 
+                          ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/10 cursor-pointer font-black' 
+                          : 'bg-white/5 text-white/20 border border-white/5 cursor-not-allowed shadow-none'
+                      }`}
+                    >
+                      <Printer className="h-4 w-4 stroke-[2.5]" />
+                      View &amp; Print PDF Sketch Plan
+                    </button>
+
+                    <button
+                      onClick={triggerDxfExport}
                       disabled={activeLines.length < 2}
                       className={`w-full text-xs font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wide shadow-lg ${
                         activeLines.length >= 2 
@@ -781,10 +820,24 @@ export default function App() {
                       }`}
                     >
                       <Download className="h-4 w-4 stroke-[2.5]" />
+                      Export DENR CAD Sketch (.dxf / .dwg)
+                    </button>
+
+                    <button
+                      onClick={triggerKmlExport}
+                      disabled={activeLines.length < 2}
+                      className={`w-full text-xs font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wide border ${
+                        activeLines.length >= 2 
+                          ? 'bg-white/5 border-white/10 hover:bg-white/10 text-white cursor-pointer' 
+                          : 'bg-white/5 text-white/20 border-white/5 cursor-not-allowed shadow-none'
+                      }`}
+                    >
+                      <Download className="h-4 w-4 text-[#00FF9C]" />
                       Export Plot to KML (Google Earth)
                     </button>
-                    <p className="text-[9px] text-center text-white/30 font-mono uppercase tracking-wider">
-                      Plotted lot compiles to a standard .kml file compatible with Google Earth Web/Mobile.
+
+                    <p className="text-[9px] text-center text-white/30 font-mono uppercase tracking-wider leading-normal">
+                      CAD sketch is formatted with official DENR-LMS layers (LOT_BOUNDARY, TIE_LINE, STATION, TEXT) and includes an auto-generated survey metadata block. Download is formatted in standard DXF vector format which imports seamlessly into AutoCAD or Civil 3D for saving as DWG.
                     </p>
                   </div>
 
@@ -1016,6 +1069,26 @@ export default function App() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* DENR Technical Sketch Plan PDF Modal */}
+      <SketchPlanPdfModal
+        isOpen={isPdfModalOpen}
+        onClose={() => setIsPdfModalOpen(false)}
+        projectName={activeProject.name}
+        projectDescription={activeProject.description}
+        anchorName={activeProject.anchorName}
+        anchor={{
+          latitude: activeProject.anchorLatitude,
+          longitude: activeProject.anchorLongitude
+        }}
+        activeLines={activeLines}
+        metricPoints={gisResult.metricPoints}
+        perimeter={gisResult.perimeter}
+        areaSquareMeters={gisResult.areaSquareMeters}
+        closureErrorMeters={gisResult.closureErrorMeters}
+        relativeErrorOfClosure={gisResult.relativeErrorOfClosure}
+        isClosed={gisResult.isClosed}
+      />
 
       {/* Footer */}
       <footer className="bg-[#0F0F0F] border-t border-white/10 py-6 text-center text-[11px] text-white/40 font-mono">

@@ -1,1 +1,38 @@
 @import "tailwindcss";
+
+@media print {
+  html, body {
+    background: white !important;
+    color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 100%;
+    width: 100%;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+
+  /* Hide everything except the print template */
+  .no-print {
+    display: none !important;
+  }
+
+  .print-template {
+    display: block !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 297mm;
+    height: 210mm;
+    margin: 0;
+    padding: 10mm;
+    box-sizing: border-box;
+    background: white !important;
+    color: black !important;
+  }
+}
