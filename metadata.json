@@ -1,0 +1,6 @@
+{
+  "name": "Land Title Plotter",
+  "description": "An interactive land title plotter, boundary line parser, and GIS engine supporting metes and bounds plotting, WGS84 coordinate projections, lot visualization, and KML export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
